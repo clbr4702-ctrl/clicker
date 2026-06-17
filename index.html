@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Clicker 💜</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#111;
+    color:white;
+    font-family:"Segoe UI",sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.container{
+    width:420px;
+    background:#1a1a1a;
+    border:4px solid #8a2be2;
+    border-radius:20px;
+    padding:25px;
+    text-align:center;
+    position:relative;
+}
+
+h1{
+    color:#bb86fc;
+    margin-bottom:20px;
+}
+
+.points{
+    font-size:32px;
+    margin-bottom:15px;
+}
+
+.stat{
+    color:#ccc;
+    margin:5px 0;
+}
+
+button{
+    width:100%;
+    padding:14px;
+    margin-top:10px;
+    border:none;
+    border-radius:10px;
+    background:#2a2a2a;
+    color:white;
+    cursor:pointer;
+    font-size:16px;
+    transition:.2s;
+}
+
+button:hover{
+    background:#8a2be2;
+}
+
+.save-btn{
+    margin-top:20px;
+}
+
+.drop-zone{
+    position:fixed;
+    top:10px;
+    right:10px;
+    width:70px;
+    height:70px;
+    background:white;
+    border-radius:10px;
+    border:3px dashed #888;
+    color:black;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    font-size:12px;
+}
+
+.modal-bg{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.7);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+.modal{
+    background:#222;
+    padding:20px;
+    border-radius:15px;
+    border:2px solid #8a2be2;
+    text-align:center;
+}
+
+.modal button{
+    width:120px;
+    display:inline-block;
+    margin:10px;
+}
+
+.floating{
+    position:absolute;
+    color:#bb86fc;
+    font-weight:bold;
+    pointer-events:none;
+    animation:floatUp .8s forwards;
+}
+
+@keyframes floatUp{
+    from{
+        opacity:1;
+        transform:translateY(0);
+    }
+    to{
+        opacity:0;
+        transform:translateY(-50px);
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="drop-zone" id="dropZone">
+DROP<br>JSON
+</div>
+
+<div class="container">
+
+    <h1>PYTHON CLICKER</h1>
+
+    <div class="points" id="pointsLabel">
+        PUNKTY: 0
+    </div>
+
+    <div class="stat" id="clickLabel">
+        Siła kliknięcia: 1
+    </div>
+
+    <div class="stat" id="autoLabel">
+        Auto income: 0/s
+    </div>
+
+    <button id="clickBtn">
+        KLIK
+    </button>
+
+    <button id="upgradeBtn">
+        Upgrade (10)
+    </button>
+
+    <button id="autoBtn">
+        Auto Bot (50)
+    </button>
+
+    <button class="save-btn" id="saveBtn">
+        ZAPISZ
+    </button>
+
+</div>
+
+<div class="modal-bg" id="modalBg">
+    <div class="modal">
+        <h3>Załadować save file?</h3>
+
+        <button id="yesBtn">TAK</button>
+        <button id="noBtn">NIE</button>
+    </div>
+</div>
+
+<script>
+
+let points = 0;
+let click_power = 1;
+let auto_income = 0;
+let upgrade_cost = 10;
+let auto_cost = 50;
+
+let pendingSave = null;
+
+function updateUI(){
+
+    pointsLabel.textContent =
+        `PUNKTY: ${points}`;
+
+    clickLabel.textContent =
+        `Siła kliknięcia: ${click_power}`;
+
+    autoLabel.textContent =
+        `Auto income: ${auto_income}/s`;
+
+    upgradeBtn.textContent =
+        `Upgrade (${upgrade_cost})`;
+
+    autoBtn.textContent =
+        `Auto Bot (${auto_cost})`;
+
+    saveLocal();
+}
+
+function clickGame(){
+
+    points += click_power;
+
+    spawnFloating(
+        "+" + click_power
+    );
+
+    updateUI();
+}
+
+function buyUpgrade(){
+
+    if(points >= upgrade_cost){
+
+        points -= upgrade_cost;
+
+        click_power++;
+
+        upgrade_cost =
+            Math.floor(
+                upgrade_cost * 1.6
+            );
+
+        updateUI();
+    }
+}
+
+function buyAuto(){
+
+    if(points >= auto_cost){
+
+        points -= auto_cost;
+
+        auto_income++;
+
+        auto_cost =
+            Math.floor(
+                auto_cost * 1.8
+            );
+
+        updateUI();
+    }
+}
+
+function autoTick(){
+
+    points += auto_income;
+
+    updateUI();
+}
+
+setInterval(autoTick,1000);
+
+function saveData(){
+
+    return {
+        points,
+        click_power,
+        auto_income,
+        upgrade_cost,
+        auto_cost
+    };
+}
+
+function downloadSave(){
+
+    const blob =
+        new Blob(
+            [JSON.stringify(saveData())],
+            {type:"application/json"}
+        );
+
+    const a =
+        document.createElement("a");
+
+    a.href =
+        URL.createObjectURL(blob);
+
+    a.download = "save.json";
+
+    a.click();
+}
+
+function loadSave(data){
+
+    points = data.points ?? 0;
+    click_power = data.click_power ?? 1;
+    auto_income = data.auto_income ?? 0;
+    upgrade_cost = data.upgrade_cost ?? 10;
+    auto_cost = data.auto_cost ?? 50;
+
+    updateUI();
+}
+
+function saveLocal(){
+
+    localStorage.setItem(
+        "python_clicker_save",
+        JSON.stringify(saveData())
+    );
+}
+
+function loadLocal(){
+
+    const save =
+        localStorage.getItem(
+            "python_clicker_save"
+        );
+
+    if(save){
+
+        loadSave(
+            JSON.parse(save)
+        );
+    }
+}
+
+function spawnFloating(text){
+
+    const el =
+        document.createElement("div");
+
+    el.className = "floating";
+
+    el.textContent = text;
+
+    el.style.left =
+        (window.innerWidth/2) + "px";
+
+    el.style.top =
+        (window.innerHeight/2) + "px";
+
+    document.body.appendChild(el);
+
+    setTimeout(
+        ()=>el.remove(),
+        800
+    );
+}
+
+clickBtn.onclick = clickGame;
+upgradeBtn.onclick = buyUpgrade;
+autoBtn.onclick = buyAuto;
+saveBtn.onclick = downloadSave;
+
+loadLocal();
+updateUI();
+
+/* DRAG & DROP */
+
+dropZone.addEventListener(
+    "dragover",
+    e=>{
+        e.preventDefault();
+    }
+);
+
+dropZone.addEventListener(
+    "drop",
+    e=>{
+
+        e.preventDefault();
+
+        const file =
+            e.dataTransfer.files[0];
+
+        if(!file) return;
+
+        const reader =
+            new FileReader();
+
+        reader.onload = ()=>{
+
+            try{
+
+                pendingSave =
+                    JSON.parse(
+                        reader.result
+                    );
+
+                modalBg.style.display =
+                    "flex";
+
+            }catch{
+
+                alert(
+                    "Nieprawidłowy save!"
+                );
+            }
+        };
+
+        reader.readAsText(file);
+    }
+);
+
+yesBtn.onclick = ()=>{
+
+    loadSave(pendingSave);
+
+    modalBg.style.display =
+        "none";
+};
+
+noBtn.onclick = ()=>{
+
+    pendingSave = null;
+
+    modalBg.style.display =
+        "none";
+};
+
+</script>
+
+</body>
+</html>

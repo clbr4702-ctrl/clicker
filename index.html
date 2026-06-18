@@ -3,24 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Clicker</title>
+<title>Clicker 💜</title>
 
 <style>
 *{
     margin:0;
     padding:0;
     box-sizing:border-box;
+    font-family:Segoe UI,sans-serif;
 }
 
 body{
     background:#111;
     color:white;
-    font-family:"Segoe UI",sans-serif;
     min-height:100vh;
     display:flex;
     justify-content:center;
     align-items:center;
 }
+
+/* ===== GŁÓWNY KONTENER ===== */
 
 .container{
     width:420px;
@@ -34,18 +36,20 @@ body{
 
 h1{
     color:#bb86fc;
-    margin-bottom:20px;
+    margin-bottom:15px;
 }
 
 .points{
     font-size:32px;
-    margin-bottom:15px;
+    margin:10px 0;
 }
 
 .stat{
     color:#ccc;
     margin:5px 0;
 }
+
+/* ===== BUTTONY ===== */
 
 button{
     width:100%;
@@ -64,26 +68,26 @@ button:hover{
     background:#8a2be2;
 }
 
-.save-btn{
-    margin-top:20px;
-}
+/* ===== DROP ZONE ===== */
 
 .drop-zone{
     position:fixed;
     top:10px;
     right:10px;
-    width:70px;
+    width:80px;
     height:70px;
     background:white;
+    color:black;
+    font-size:12px;
     border-radius:10px;
     border:3px dashed #888;
-    color:black;
     display:flex;
     justify-content:center;
     align-items:center;
     text-align:center;
-    font-size:12px;
 }
+
+/* ===== MODALE ===== */
 
 .modal-bg{
     position:fixed;
@@ -104,9 +108,11 @@ button:hover{
 
 .modal button{
     width:120px;
-    display:inline-block;
     margin:10px;
+    display:inline-block;
 }
+
+/* ===== FLOAT TEXT ===== */
 
 .floating{
     position:absolute;
@@ -117,67 +123,57 @@ button:hover{
 }
 
 @keyframes floatUp{
-    from{
-        opacity:1;
-        transform:translateY(0);
-    }
-    to{
-        opacity:0;
-        transform:translateY(-50px);
-    }
+    from{opacity:1; transform:translateY(0);}
+    to{opacity:0; transform:translateY(-50px);}
 }
 </style>
 </head>
+
 <body>
 
 <div class="drop-zone" id="dropZone">
-DROP<br>JSON
+DROP<br>save.json
 </div>
 
 <div class="container">
 
-    <h1>CLICKER</h1>
+<h1>CLICKER</h1>
 
-    <div class="points" id="pointsLabel">
-        PUNKTY: 0
-    </div>
+<div class="points" id="pointsLabel">PUNKTY: 0</div>
 
-    <div class="stat" id="clickLabel">
-        Siła kliknięcia: 1
-    </div>
+<div class="stat" id="clickLabel">Siła kliknięcia: 1</div>
+<div class="stat" id="autoLabel">Auto income: 0/s</div>
 
-    <div class="stat" id="autoLabel">
-        Auto income: 0/s
-    </div>
+<button id="clickBtn">KLIK</button>
+<button id="upgradeBtn">Upgrade (10)</button>
+<button id="autoBtn">Auto Bot (50)</button>
 
-    <button id="clickBtn">
-        KLIK
-    </button>
-
-    <button id="upgradeBtn">
-        Upgrade (10)
-    </button>
-
-    <button id="autoBtn">
-        Auto Bot (50)
-    </button>
-
-    <button class="save-btn" id="saveBtn">
-        ZAPISZ
-    </button>
+<button id="saveBtn">ZAPISZ</button>
+<button id="wipeBtn">WIPEOUT</button>
 
 </div>
 
-<div class="modal-bg" id="modalBg">
-    <div class="modal">
-        <h3>Załadować save file?</h3>
+<!-- ===== LOAD MODAL ===== -->
+<div class="modal-bg" id="loadModal">
+<div class="modal">
+<h3>Załadować save file?</h3>
+<button id="loadYes">TAK</button>
+<button id="loadNo">NIE</button>
+</div>
+</div>
 
-        <button id="yesBtn">TAK</button>
-        <button id="noBtn">NIE</button>
-    </div>
+<!-- ===== WIPEOUT MODAL ===== -->
+<div class="modal-bg" id="wipeModal">
+<div class="modal">
+<h3>Czy na pewno WIPEOUT?</h3>
+<button id="wipeYes">TAK</button>
+<button id="wipeNo">NIE</button>
+</div>
 </div>
 
 <script>
+
+/* ===== STAN GRY ===== */
 
 let points = 0;
 let click_power = 1;
@@ -187,237 +183,201 @@ let auto_cost = 50;
 
 let pendingSave = null;
 
+/* ===== UI ===== */
+
+const pointsLabel = document.getElementById("pointsLabel");
+const clickLabel = document.getElementById("clickLabel");
+const autoLabel = document.getElementById("autoLabel");
+
+const upgradeBtn = document.getElementById("upgradeBtn");
+const autoBtn = document.getElementById("autoBtn");
+
+/* ===== UPDATE UI ===== */
+
 function updateUI(){
 
-    pointsLabel.textContent =
-        `PUNKTY: ${points}`;
+pointsLabel.textContent = `PUNKTY: ${points}`;
+clickLabel.textContent = `Siła kliknięcia: ${click_power}`;
+autoLabel.textContent = `Auto income: ${auto_income}/s`;
 
-    clickLabel.textContent =
-        `Siła kliknięcia: ${click_power}`;
+upgradeBtn.textContent = `Upgrade (${upgrade_cost})`;
+autoBtn.textContent = `Auto Bot (${auto_cost})`;
 
-    autoLabel.textContent =
-        `Auto income: ${auto_income}/s`;
-
-    upgradeBtn.textContent =
-        `Upgrade (${upgrade_cost})`;
-
-    autoBtn.textContent =
-        `Auto Bot (${auto_cost})`;
-
-    saveLocal();
+localStorage.setItem("clicker_save", JSON.stringify(getSave()));
 }
 
-function clickGame(){
+/* ===== SAVE ===== */
 
-    points += click_power;
-
-    spawnFloating(
-        "+" + click_power
-    );
-
-    updateUI();
-}
-
-function buyUpgrade(){
-
-    if(points >= upgrade_cost){
-
-        points -= upgrade_cost;
-
-        click_power++;
-
-        upgrade_cost =
-            Math.floor(
-                upgrade_cost * 1.6
-            );
-
-        updateUI();
-    }
-}
-
-function buyAuto(){
-
-    if(points >= auto_cost){
-
-        points -= auto_cost;
-
-        auto_income++;
-
-        auto_cost =
-            Math.floor(
-                auto_cost * 1.8
-            );
-
-        updateUI();
-    }
-}
-
-function autoTick(){
-
-    points += auto_income;
-
-    updateUI();
-}
-
-setInterval(autoTick,1000);
-
-function saveData(){
-
-    return {
-        points,
-        click_power,
-        auto_income,
-        upgrade_cost,
-        auto_cost
-    };
-}
-
-function downloadSave(){
-
-    const blob =
-        new Blob(
-            [JSON.stringify(saveData())],
-            {type:"application/json"}
-        );
-
-    const a =
-        document.createElement("a");
-
-    a.href =
-        URL.createObjectURL(blob);
-
-    a.download = "save.json";
-
-    a.click();
+function getSave(){
+return {
+points,
+click_power,
+auto_income,
+upgrade_cost,
+auto_cost
+};
 }
 
 function loadSave(data){
+points = data.points ?? 0;
+click_power = data.click_power ?? 1;
+auto_income = data.auto_income ?? 0;
+upgrade_cost = data.upgrade_cost ?? 10;
+auto_cost = data.auto_cost ?? 50;
 
-    points = data.points ?? 0;
-    click_power = data.click_power ?? 1;
-    auto_income = data.auto_income ?? 0;
-    upgrade_cost = data.upgrade_cost ?? 10;
-    auto_cost = data.auto_cost ?? 50;
-
-    updateUI();
-}
-
-function saveLocal(){
-
-    localStorage.setItem(
-        "python_clicker_save",
-        JSON.stringify(saveData())
-    );
-}
-
-function loadLocal(){
-
-    const save =
-        localStorage.getItem(
-            "python_clicker_save"
-        );
-
-    if(save){
-
-        loadSave(
-            JSON.parse(save)
-        );
-    }
-}
-
-function spawnFloating(text){
-
-    const el =
-        document.createElement("div");
-
-    el.className = "floating";
-
-    el.textContent = text;
-
-    el.style.left =
-        (window.innerWidth/2) + "px";
-
-    el.style.top =
-        (window.innerHeight/2) + "px";
-
-    document.body.appendChild(el);
-
-    setTimeout(
-        ()=>el.remove(),
-        800
-    );
-}
-
-clickBtn.onclick = clickGame;
-upgradeBtn.onclick = buyUpgrade;
-autoBtn.onclick = buyAuto;
-saveBtn.onclick = downloadSave;
-
-loadLocal();
 updateUI();
+}
 
-/* DRAG & DROP */
+/* ===== LOGIKA ===== */
 
-dropZone.addEventListener(
-    "dragover",
-    e=>{
-        e.preventDefault();
-    }
+function click(){
+points += click_power;
+spawn("+ " + click_power);
+updateUI();
+}
+
+function upgrade(){
+if(points >= upgrade_cost){
+points -= upgrade_cost;
+click_power++;
+upgrade_cost = Math.floor(upgrade_cost * 1.6);
+updateUI();
+}
+}
+
+function autoBuy(){
+if(points >= auto_cost){
+points -= auto_cost;
+auto_income++;
+auto_cost = Math.floor(auto_cost * 1.8);
+updateUI();
+}
+}
+
+/* ===== AUTO TICK ===== */
+
+setInterval(()=>{
+points += auto_income;
+updateUI();
+},1000);
+
+/* ===== FLOAT TEXT ===== */
+
+function spawn(text){
+const el = document.createElement("div");
+el.className = "floating";
+el.textContent = text;
+el.style.left = "50%";
+el.style.top = "50%";
+document.body.appendChild(el);
+setTimeout(()=>el.remove(),800);
+}
+
+/* ===== WIPEOUT ===== */
+
+function wipeout(){
+points = 0;
+click_power = 1;
+auto_income = 0;
+upgrade_cost = 10;
+auto_cost = 50;
+
+localStorage.removeItem("clicker_save");
+updateUI();
+}
+
+/* ===== SAVE DOWNLOAD ===== */
+
+function downloadSave(){
+const blob = new Blob(
+[JSON.stringify(getSave())],
+{type:"application/json"}
 );
 
-dropZone.addEventListener(
-    "drop",
-    e=>{
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "save.json";
+a.click();
+}
 
-        e.preventDefault();
+/* ===== ELEMENTS ===== */
 
-        const file =
-            e.dataTransfer.files[0];
+const loadModal = document.getElementById("loadModal");
+const wipeModal = document.getElementById("wipeModal");
 
-        if(!file) return;
+const loadYes = document.getElementById("loadYes");
+const loadNo = document.getElementById("loadNo");
 
-        const reader =
-            new FileReader();
+const wipeYes = document.getElementById("wipeYes");
+const wipeNo = document.getElementById("wipeNo");
 
-        reader.onload = ()=>{
+/* ===== BUTTONS ===== */
 
-            try{
+document.getElementById("clickBtn").onclick = click;
+upgradeBtn.onclick = upgrade;
+autoBtn.onclick = autoBuy;
+document.getElementById("saveBtn").onclick = downloadSave;
 
-                pendingSave =
-                    JSON.parse(
-                        reader.result
-                    );
-
-                modalBg.style.display =
-                    "flex";
-
-            }catch{
-
-                alert(
-                    "Nieprawidłowy save!"
-                );
-            }
-        };
-
-        reader.readAsText(file);
-    }
-);
-
-yesBtn.onclick = ()=>{
-
-    loadSave(pendingSave);
-
-    modalBg.style.display =
-        "none";
+/* WIPEOUT MODAL */
+document.getElementById("wipeBtn").onclick = ()=>{
+wipeModal.style.display = "flex";
 };
 
-noBtn.onclick = ()=>{
-
-    pendingSave = null;
-
-    modalBg.style.display =
-        "none";
+wipeYes.onclick = ()=>{
+wipeout();
+wipeModal.style.display = "none";
 };
+
+wipeNo.onclick = ()=>{
+wipeModal.style.display = "none";
+};
+
+/* ===== LOAD MODAL ===== */
+
+loadYes.onclick = ()=>{
+loadSave(pendingSave);
+loadModal.style.display = "none";
+};
+
+loadNo.onclick = ()=>{
+pendingSave = null;
+loadModal.style.display = "none";
+};
+
+/* ===== DRAG & DROP ===== */
+
+const dropZone = document.getElementById("dropZone");
+
+dropZone.addEventListener("dragover", e=>{
+e.preventDefault();
+});
+
+dropZone.addEventListener("drop", e=>{
+e.preventDefault();
+
+const file = e.dataTransfer.files[0];
+if(!file) return;
+
+const reader = new FileReader();
+
+reader.onload = ()=>{
+try{
+pendingSave = JSON.parse(reader.result);
+loadModal.style.display = "flex";
+}catch{
+alert("Zły save!");
+}
+};
+
+reader.readAsText(file);
+});
+
+/* ===== START ===== */
+
+const saved = localStorage.getItem("clicker_save");
+if(saved) loadSave(JSON.parse(saved));
+
+updateUI();
 
 </script>
 
